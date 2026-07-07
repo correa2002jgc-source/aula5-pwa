@@ -1,0 +1,531 @@
+Ah, perfeito! Peço desculpas pela confusão anterior. Você quer um jogo no estilo **Bubble Shooter** (como as bolhas da Shopee), onde o jogador tem um lançador na parte inferior da tela, mira e atira uma bolha para cima para combinar com as outras.
+
+Para torná-lo **educativo (Neuroanatomia)** e **acessível para o público 60+**, adaptamos a mecânica tradicional:
+
+1. **Sem pressa:** As bolhas não descem sozinhas por tempo, evitando ansiedade. Elas só descem após um número fixo de tiros.
+2. **Conexão Educativa:** A bolha do lançador tem o nome de uma função ou região (ex: *Cerebelo*). O jogador deve mirar e atirar nos alvos correspondentes lá em cima (ex: *Equilíbrio* ou outras bolhas de *Cerebelo*).
+3. **Acessibilidade 60+:** Bolhas grandes, linhas de mira bem visíveis, botões grandes, contraste reforçado e o visual anime fofo (estilo *Kawaii* aconchegante).
+
+Aqui está o código completo integrado no arquivo `index.html`. Você pode copiar e colar diretamente.
+
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neuro Shooter - Jogo de Bolhas Educativo</title>
+    <style>
+        :root {
+            --bg-color: #fff5f7;
+            --container-bg: #ffffff;
+            --text-color: #5d4037;
+            --primary-color: #ff8fa3;
+            --secondary-color: #ffb3c1;
+            --correct-color: #a3e635;
+            --bubble-font-size: 16px;
+            --ui-font-size: 20px;
+            --border-style: 3px solid #ff8fa3;
+        }
+
+        .dark-mode {
+            --bg-color: #1a1617;
+            --container-bg: #2d2527;
+            --text-color: #fff0f2;
+            --primary-color: #ff5c7c;
+            --secondary-color: #ff3366;
+            --border-style: 3px solid #ff5c7c;
+        }
+
+        .high-contrast {
+            --bg-color: #000000;
+            --container-bg: #000000;
+            --text-color: #ffffff;
+            --primary-color: #ffff00;
+            --secondary-color: #ffff00;
+            --correct-color: #00ff00;
+            --border-style: 5px solid #ffffff;
+            --bubble-font-size: 18px;
+            --ui-font-size: 24px;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: 100vh;
+            padding: 15px;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        /* Topo e Controles */
+        header {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .btn-ui {
+            background-color: var(--primary-color);
+            color: #000;
+            font-weight: bold;
+            border: var(--border-style);
+            padding: 12px 18px;
+            font-size: 16px;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 var(--text-color);
+            transition: transform 0.1s;
+        }
+
+        .btn-ui:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        #score-board {
+            font-size: var(--ui-font-size);
+            font-weight: bold;
+            background: var(--container-bg);
+            padding: 8px 15px;
+            border-radius: 15px;
+            border: var(--border-style);
+        }
+
+        /* Pergunta em Destaque */
+        #question-box {
+            width: 100%;
+            max-width: 500px;
+            background-color: var(--container-bg);
+            border: var(--border-style);
+            border-radius: 20px;
+            padding: 15px;
+            text-align: center;
+            font-size: var(--ui-font-size);
+            font-weight: bold;
+            margin-bottom: 15px;
+            box-shadow: 0 6px 0 var(--text-color);
+        }
+
+        /* Área do Jogo (Canvas de Bolhas) */
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+            height: 520px;
+            background: var(--container-bg);
+            border: var(--border-style);
+            border-radius: 25px;
+            overflow: hidden;
+            box-shadow: 0 8px 0 var(--text-color);
+            touch-action: none;
+        }
+
+        /* Mensagens de Feedback Pop-up */
+        #feedback-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: var(--container-bg);
+            border: var(--border-style);
+            padding: 20px 30px;
+            border-radius: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            z-index: 10;
+            transition: transform 0.3s ease;
+            pointer-events: none;
+            box-shadow: 0 10px 0 var(--text-color);
+        }
+
+        #feedback-overlay.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        /* Rodapé de Controles Inferiores */
+        footer {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <button class="btn-ui" id="btn-contrast" onclick="toggleContrast()">Alto Contraste</button>
+        <div id="score-board">Pontos: <span id="score">0</span></div>
+        <button class="btn-ui" id="btn-dark" onclick="toggleDarkMode()">Modo Escuro</button>
+    </header>
+
+    <div id="question-box">
+        Carregando desafio...
+    </div>
+
+    <div id="game-container">
+        <canvas id="gameCanvas" width="480" height="520"></canvas>
+        <div id="feedback-overlay">Muito bem! ✨</div>
+    </div>
+
+    <footer>
+        <button class="btn-ui" style="font-size: 22px; padding: 15px 30px;" onclick="initGame()">Reiniciar Jogo</button>
+    </footer>
+
+    <!-- Elementos de Áudio com fallback via Web Audio API caso os arquivos não existam -->
+    <audio id="audio-pop" src="assets/audio/pop.mp3" preload="auto"></audio>
+    <audio id="audio-success" src="assets/audio/success.mp3" preload="auto"></audio>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const questionBox = document.getElementById('question-box');
+        const feedbackOverlay = document.getElementById('feedback-overlay');
+
+        // Banco de dados do Quiz de Neuroanatomia
+        const neuroDb = [
+            { question: "Mire na região responsável pelo EQUILÍBRIO:", correct: "Cerebelo", distractors: ["Lóbulo Frontal", "Tronco Encefálico"] },
+            { question: "Qual área processa a VISÃO?", correct: "Lóbulo Occipital", distractors: ["Lóbulo Temporal", "Cerebelo"] },
+            { question: "Onde ocorrem os PENSAMENTOS e TOMADA DE DECISÃO?", correct: "Lóbulo Frontal", distractors: ["Cerebelo", "Lóbulo Occipital"] },
+            { question: "Região responsável pela AUDIÇÃO e MEMÓRIA:", correct: "Lóbulo Temporal", distractors: ["Tronco Encefálico", "Lóbulo Frontal"] },
+            { question: "Controla funções vitais automáticas como a RESPIRAÇÃO:", correct: "Tronco Encefálico", distractors: ["Cerebelo", "Lóbulo Occipital"] }
+        ];
+
+        // Configurações visuais das bolhas (Cores fofas estilo Anime/Pastel)
+        const colors = {
+            "Cerebelo": "#ffb3c1",
+            "Lóbulo Occipital": "#b3e5fc",
+            "Lóbulo Frontal": "#c8e6c9",
+            "Lóbulo Temporal": "#ffe082",
+            "Tronco Encefálico": "#e1bee7"
+        };
+
+        const BUBBLE_RADIUS = 32; // Bolhas bem grandes para fácil visualização de idosos
+        const ROWS = 4;
+        const COLS = 7;
+        
+        let score = 0;
+        let currentLevel = 0;
+        let grid = [];
+        let cannonBubble = null;
+        let isShooting = false;
+        let mouseX = 240;
+        let mouseY = 0;
+        let missedShotsCount = 0;
+
+        // Sons via Web Audio API (Caso falte a pasta assets/audio)
+        function playSound(type) {
+            const audioElement = document.getElementById(`audio-${type}`);
+            if (audioElement && audioElement.readyState >= 2) {
+                audioElement.currentTime = 0;
+                audioElement.play().catch(() => playSyntheticSound(type));
+            } else {
+                playSyntheticSound(type);
+            }
+        }
+
+        function playSyntheticSound(type) {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'pop') {
+                    osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.15);
+                } else if (type === 'success') {
+                    osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                    osc.frequency.setValueAtTime(600, audioCtx.currentTime + 0.1);
+                    osc.frequency.setValueAtTime(900, audioCtx.currentTime + 0.2);
+                    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.4);
+                }
+            } catch (e) { console.log("Áudio indisponível"); }
+        }
+
+        // Inicializa o tabuleiro de bolhas baseado na pergunta atual
+        function initGame() {
+            const levelData = neuroDb[currentLevel];
+            questionBox.innerHTML = levelData.question;
+            grid = [];
+            isShooting = false;
+            missedShotsCount = 0;
+
+            let optionsArray = [levelData.correct, ...levelData.distractors];
+            
+            // Preenche as linhas superiores com bolhas
+            for (let r = 0; r < ROWS; r++) {
+                grid[r] = [];
+                for (let c = 0; c < COLS; c++) {
+                    // Centraliza visualmente as bolhas na linha intercalada (Estilo colmeia Shopee)
+                    let offset = (r % 2 === 1) ? BUBBLE_RADIUS : 0;
+                    let x = c * (BUBBLE_RADIUS * 2) + BUBBLE_RADIUS + (canvas.width - (COLS * BUBBLE_RADIUS * 2)) / 2 + (offset / 2);
+                    let y = r * (BUBBLE_RADIUS * 1.7) + BUBBLE_RADIUS + 15;
+                    
+                    // Sorteia uma das respostas válidas para colocar na bolha do teto
+                    let text = optionsArray[Math.floor(Math.random() * optionsArray.length)];
+
+                    grid[r][c] = { x: x, y: y, text: text, active: true };
+                }
+            }
+
+            // Prepara a bolha do canhão (Lançador) sempre com a resposta CORRETA do desafio
+            prepareCannon();
+            animate();
+        }
+
+        function prepareCannon() {
+            cannonBubble = {
+                x: canvas.width / 2,
+                y: canvas.height - 50,
+                text: neuroDb[currentLevel].correct,
+                vx: 0,
+                vy: 0,
+                speed: 12
+            };
+        }
+
+        // Desenha a bolha de forma fofa e acessível
+        function drawBubble(b) {
+            if (!b.active && b !== cannonBubble) return;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, BUBBLE_RADIUS, 0, Math.PI * 2);
+            
+            // Cor base
+            let baseColor = colors[b.text] || "#ffffff";
+            if (document.body.classList.contains('high-contrast')) {
+                baseColor = "#000000";
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 4;
+            } else {
+                ctx.strokeStyle = document.body.classList.contains('dark-mode') ? "#ff5c7c" : "#5d4037";
+                ctx.lineWidth = 3;
+            }
+
+            ctx.fillStyle = baseColor;
+            ctx.fill();
+            ctx.stroke();
+
+            // Brilho fofo estilo anime (Apenas se não for Alto Contraste)
+            if (!document.body.classList.contains('high-contrast')) {
+                ctx.beginPath();
+                ctx.arc(b.x - 10, b.y - 10, 6, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(255,255,255,0.6)";
+                ctx.fill();
+            }
+
+            // Texto da Bolha adaptado para leitura fácil
+            ctx.fillStyle = document.body.classList.contains('high-contrast') ? "#ffffff" : "#000000";
+            let fontStyle = document.body.classList.contains('high-contrast') ? "bold 18px Arial" : "bold 14px 'Comic Sans MS'";
+            ctx.font = fontStyle;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            
+            // Quebra o texto em duas palavras se for muito grande
+            let words = b.text.split(" ");
+            if (words.length > 1) {
+                ctx.fillText(words[0], b.x, b.y - 8);
+                ctx.fillText(words[1], b.x, b.y + 10);
+            } else {
+                ctx.fillText(b.text, b.x, b.y);
+            }
+            ctx.restore();
+        }
+
+        // Loop principal de renderização do Jogo
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Desenha a Linha de Mira Segura (Ajuda idosos a mirar com calma)
+            if (!isShooting) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.setLineDash([6, 10]);
+                ctx.moveTo(cannonBubble.x, cannonBubble.y);
+                ctx.lineTo(mouseX, mouseY);
+                ctx.strokeStyle = document.body.classList.contains('high-contrast') ? "#ffff00" : "#ff8fa3";
+                ctx.lineWidth = 4;
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Desenha as bolhas do grid superior
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    drawBubble(grid[r][c]);
+                }
+            }
+
+            // Atualiza e desenha a bolha disparada
+            if (isShooting) {
+                cannonBubble.x += cannonBubble.vx;
+                cannonBubble.y += cannonBubble.vy;
+
+                // Colisão com as paredes laterais (Efeito ricochete clássico)
+                if (cannonBubble.x - BUBBLE_RADIUS < 0 || cannonBubble.x + BUBBLE_RADIUS > canvas.width) {
+                    cannonBubble.vx *= -1;
+                }
+
+                // Verifica colisão com o teto ou com outras bolhas ativas
+                let hit = false;
+                if (cannonBubble.y - BUBBLE_RADIUS <= 0) {
+                    hit = true;
+                }
+
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        let target = grid[r][c];
+                        if (target.active) {
+                            let dist = Math.hypot(cannonBubble.x - target.x, cannonBubble.y - target.y);
+                            if (dist < BUBBLE_RADIUS * 1.8) {
+                                hit = true;
+                                checkMatch(target);
+                            }
+                        }
+                    }
+                }
+
+                if (hit && isShooting) {
+                    isShooting = false;
+                    prepareCannon();
+                }
+            }
+
+            // Desenha a bolha atual no lançador
+            drawBubble(cannonBubble);
+
+            if (isShooting || !isShooting) {
+                requestAnimationFrame(animate);
+            }
+        }
+
+        // Valida se o acerto condiz com a resposta educativa
+        function checkMatch(targetBubble) {
+            let currentCorrectAnswer = neuroDb[currentLevel].correct;
+
+            if (targetBubble.text === currentCorrectAnswer) {
+                // ACERTOU! Remove do teto todas as bolhas corretas encostadas
+                playSound('success');
+                score += 10;
+                scoreEl.innerText = score;
+                
+                // Animação de feedback fofo na tela
+                showFeedback("Incrível! Você acertou! ✨");
+
+                // Desativa as bolhas corretas daquela rodada
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        if (grid[r][c].text === currentCorrectAnswer) {
+                            grid[r][c].active = false;
+                        }
+                    }
+                }
+
+                // Avança para o próximo lóbulo/pergunta após breve pausa protetiva
+                setTimeout(() => {
+                    currentLevel = (currentLevel + 1) % neuroDb.length;
+                    initGame();
+                }, 1800);
+
+            } else {
+                // ERROU de bolha: Dá feedback leve, sem punição de pontos drástica
+                playSound('pop');
+                showFeedback("Tente outra vez! 🧠");
+                missedShotsCount++;
+
+                // A cada 3 erros, as bolhas descem um pouco de forma sutil
+                if (missedShotsCount >= 3) {
+                    for (let r = 0; r < ROWS; r++) {
+                        for (let c = 0; c < COLS; c++) {
+                            grid[r][c].y += 25;
+                        }
+                    }
+                    missedShotsCount = 0;
+                }
+            }
+        }
+
+        function showFeedback(text) {
+            feedbackOverlay.innerText = text;
+            feedbackOverlay.classList.add('show');
+            setTimeout(() => {
+                feedbackOverlay.classList.remove('show');
+            }, 1500);
+        }
+
+        // Controles de Mira (Mouse e Telas de Toque/Touch)
+        function updateAim(clientX, clientY) {
+            let rect = canvas.getBoundingClientRect();
+            mouseX = clientX - rect.left;
+            mouseY = clientY - rect.top;
+            // Bloqueia a mira para não atirar para baixo
+            if (mouseY > canvas.height - 80) mouseY = canvas.height - 80;
+        }
+
+        canvas.addEventListener('mousemove', (e) => updateAim(e.clientX, e.clientY));
+        canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                updateAim(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        });
+
+        function shootBubble() {
+            if (isShooting) return;
+            
+            let angle = Math.atan2(mouseY - cannonBubble.y, mouseX - cannonBubble.x);
+            cannonBubble.vx = Math.cos(angle) * cannonBubble.speed;
+            cannonBubble.vy = Math.sin(angle) * cannonBubble.speed;
+            isShooting = true;
+            playSound('pop');
+        }
+
+        canvas.addEventListener('click', shootBubble);
+        canvas.addEventListener('touchend', (e) => {
+            shootBubble();
+            e.preventDefault();
+        });
+
+        // Controles de Acessibilidade Modos Visuais
+        function toggleDarkMode() {
+            document.body.classList.remove('high-contrast');
+            document.body.classList.toggle('dark-mode');
+        }
+
+        function toggleContrast() {
+            document.body.classList.remove('dark-mode');
+            document.body.classList.toggle('high-contrast');
+        }
+
+        // Início automático do Sistema ao abrir a tela
+        initGame();
+    </script>
+</body>
+</html>
+
+```
